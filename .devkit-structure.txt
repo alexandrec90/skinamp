@@ -26,5 +26,3 @@ dependency::pyproject.toml::pywebview = 1
 dependency::pyproject.toml::pywin32 = 1
 dependency::pyproject.toml::ruff = 1
 dependency::pyproject.toml::velopack = 1
-suppressions::scripts/notify-wrap.py = 1
-swallowed_errors::scripts/notify.py = 1
