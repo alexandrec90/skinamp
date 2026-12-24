@@ -1,0 +1,35 @@
+request = """
+(Robo QA of #80, "Let plan list names the output encoding lacks".) The PR promised that
+every command prints a character the output's encoding lacks instead of failing, that
+output which worked before is unchanged, and that `revert`, the way back from a theme, gets
+this too. So a command that ran before still has to run, however its output is redirected.
+"""
+symptom = """
+On this PC on 2026-12-24 the executable built from 27e12f8, started in PowerShell as
+`Skinamp.exe status 2>$null`, stopped before doing anything and left a dialog, "Unhandled
+exception in script ... accept_any_name ... OSError: [Errno 22] Invalid argument". The same
+for `plan retro`, and for `*> $null` and `2>&1`: 24 of 24 launches. The released v0.1.0
+crashed in none of 24.
+"""
+asked = "2026-12-24"
+# Where it was seen; the comparison needs this desktop's shortcuts too.
+on = "DESKTOP-900MT6F"
+# Builds the executable once per commit, about two minutes, then reuses it.
+timeout = 900
+run = ['"{python}" "{checkout}/checks/discarded_errors.py" "{checkout}" "{work}"']
+
+# PowerShell launches that ended in a dialog or never ended.
+[measure.crashed]
+max = 0
+
+# PowerShell launches that got past their start and ended: two commands, three redirections.
+[measure.finished]
+min = 6
+
+# `plan retro` with its errors going to a reader that has gone, its list to a file.
+[measure.exit_code]
+max = 0
+
+# The registry changes alone are about a hundred on any Windows.
+[measure.plan_lines]
+min = 100

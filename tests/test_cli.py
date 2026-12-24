@@ -108,6 +108,37 @@ def test_a_windowed_run_has_no_output_to_prepare(run, monkeypatch):
     assert run(["status"]) == cli.EXIT_OK
 
 
+class DeadPipe(io.RawIOBase):
+    """What PowerShell leaves behind `2>$null`: a pipe nobody reads any more."""
+
+    dead = True
+
+    def writable(self):
+        return True
+
+    def write(self, data):
+        if self.dead:
+            raise OSError(22, "Invalid argument")
+        return len(data)
+
+
+@pytest.mark.parametrize("name", ["stdout", "stderr"])
+def test_a_command_runs_when_nobody_reads_a_stream(run, system, monkeypatch, name):
+    """Text already waiting in the stream made preparing it raise, before `revert` began."""
+    assert run(["apply", "simple"]) == cli.EXIT_OK
+    pipe = DeadPipe()
+    stream = io.TextIOWrapper(io.BufferedWriter(pipe), encoding="cp1252")
+    stream.write("VelopackApp: Error")
+    with monkeypatch.context() as patch:
+        patch.setattr(f"sys.{name}", stream)
+        assert run(["revert"]) == cli.EXIT_OK
+        # Python flushes both at exit; a failure there makes the exit code 120.
+        assert getattr(cli.sys, name) is None
+    assert system.reg_read(r"Software\X", "A") is None
+    pipe.dead = False  # Closing the stream flushes it once more.
+    stream.close()
+
+
 def test_apply_status_revert(run, system, capsys):
     assert run(["apply", "simple", "--only", "one"]) == cli.EXIT_OK
     assert run(["status"]) == cli.EXIT_OK

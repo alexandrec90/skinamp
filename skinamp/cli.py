@@ -125,11 +125,19 @@ def accept_any_name() -> None:
 
     A plan names the user's own shortcuts. The packaged executable's redirected output is
     in the ANSI code page, and one name outside it would otherwise end the command.
+
+    Reconfiguring flushes first, which fails when nobody reads the stream any more, as
+    after PowerShell's `2>$null`. That must not stop the command, least of all `revert`, so
+    such a stream becomes None, as both are in the packaged app without a console. Left in
+    place, it would fail once more at exit and turn a success into exit code 120.
     """
-    for stream in (sys.stdout, sys.stderr):
-        # Both are None in the packaged app when it was started without a console.
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
         if isinstance(stream, io.TextIOWrapper):
-            stream.reconfigure(errors="backslashreplace")
+            try:
+                stream.reconfigure(errors="backslashreplace")
+            except OSError:
+                setattr(sys, name, None)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
