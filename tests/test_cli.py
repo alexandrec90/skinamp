@@ -1,3 +1,4 @@
+import io
 import logging
 
 import pytest
@@ -76,6 +77,35 @@ def test_plan_prints_and_changes_nothing(run, system, capsys):
     assert run(["plan", "simple"]) == cli.EXIT_OK
     assert "HKCU\\Software\\X" in capsys.readouterr().out
     assert system.registry == {}
+
+
+def test_plan_lists_a_name_the_output_encoding_lacks(run, monkeypatch):
+    """A real shortcut's name held U+2024, which cp1252 lacks: `plan` stopped there and failed."""
+
+    def effects(_context):
+        return [
+            SetRegistry(r"Software\X", name, RegValue("sz", "new"))
+            for name in ("Battle\N{ONE DOT LEADER}net", "after")
+        ]
+
+    theme = Theme("simple", "Simple", "", (Component("one", "", "", effects),))
+    monkeypatch.setitem(THEMES, "simple", theme)
+    raw = io.BytesIO()
+    # What the packaged executable writes to when its output is redirected.
+    monkeypatch.setattr("sys.stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    assert run(["plan", "simple"]) == cli.EXIT_OK
+    cli.sys.stdout.flush()
+    lines = raw.getvalue().decode("cp1252").splitlines()
+    assert len(lines) == 2
+    assert r"Battle\u2024net" in lines[0]
+
+
+def test_a_windowed_run_has_no_output_to_prepare(run, monkeypatch):
+    """Double-clicked, the executable has no console and Python sets both streams to None."""
+    monkeypatch.setattr("sys.stdout", None)
+    monkeypatch.setattr("sys.stderr", None)
+    cli.accept_any_name()
+    assert run(["status"]) == cli.EXIT_OK
 
 
 def test_apply_status_revert(run, system, capsys):
