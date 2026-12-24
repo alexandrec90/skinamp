@@ -1,0 +1,34 @@
+request = """
+(Robo QA of #77, "Move to Python 3.14 and let Dependabot update pre-commit".) The PR
+promised that `scripts/build-release.py` builds `Skinamp.exe` on Python 3.14 and that "the
+built executable runs `plan retro`". That command lists everything a theme would change,
+and changes nothing.
+"""
+symptom = """
+On this PC on 2026-12-24 the built executable's `plan retro`, with its output redirected,
+stopped after 99 of 209 lines and exited 1: "'charmap' codec can't encode character
+'\\u2024'". The owner's Start Menu holds a shortcut whose name has that character
+(U+2024 between "Battle" and "net"), and the executable's output encoding, cp1252, does
+not. The same command run from source with UTF-8 forced lists all 209.
+"""
+asked = "2026-12-24"
+# The shortcut is on this PC's desktop.
+on = "DESKTOP-900MT6F"
+# Builds the executable once per commit, about two minutes, then reuses it.
+timeout = 900
+run = ['"{python}" "{checkout}/checks/built_exe_plan.py" "{checkout}" "{work}"']
+
+[measure.exit_code]
+max = 0
+
+# The registry changes alone are about a hundred on any Windows.
+[measure.plan_lines]
+min = 100
+
+# Lines the same commit prints from source in UTF-8 that the executable does not.
+[measure.missing_lines]
+max = 0
+
+# The build really bundles the interpreter the project pins.
+[measure.bundles_pinned_python]
+min = 1

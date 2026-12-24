@@ -6,7 +6,9 @@ terminal, with no web view and no GUI toolkit in the path.
 
 import argparse
 import contextlib
+import io
 import logging
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -118,7 +120,20 @@ def _gui(engine: Engine) -> int:
     return EXIT_OK
 
 
+def accept_any_name() -> None:
+    """Print a character the output's encoding lacks as an escape instead of failing.
+
+    A plan names the user's own shortcuts. The packaged executable's redirected output is
+    in the ANSI code page, and one name outside it would otherwise end the command.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        # Both are None in the packaged app when it was started without a console.
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="backslashreplace")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    accept_any_name()
     args = _parser().parse_args(argv)
     if args.command == "elevated-run":
         return run_elevated_request(args.request)
