@@ -71,5 +71,5 @@ class Updater:
             return
         try:
             self._manager.wait_exit_then_apply_updates(self._pending, silent=True, restart=False)
-        except (RuntimeError, OSError):
+        except RuntimeError, OSError:
             logger.exception("could not queue the update for exit")

@@ -6,7 +6,7 @@ Orchestrate theming on windows and applications.
 
 | Layer | Choice |
 | --- | --- |
-| Language | Python 3.12 |
+| Language | Python 3.14 |
 | Window | pywebview (WebView2) over plain HTML and JavaScript in `skinamp/gui/web/` |
 | Packaging | PyInstaller `--onedir`, Velopack |
 | Updates | Velopack, from GitHub Releases |
