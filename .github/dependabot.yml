@@ -32,6 +32,22 @@ updates:
           - "minor"
           - "patch"
 
+  # The revs `.pre-commit-config.yaml` pins. Not devkit's own: that one moves with the
+  # vendored files it is checked against, in the adoption's PR.
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    assignees:
+      - alexandrec90
+    ignore:
+      - dependency-name: "*devkit*"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
   # The actions the workflows pin. Majors land as individual PRs and the auto-merge
   # classifier holds them for review.
   - package-ecosystem: github-actions

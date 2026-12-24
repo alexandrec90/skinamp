@@ -1,8 +1,15 @@
-target-version = "py312"
+target-version = "py314"
 line-length = 100
 # `.agents/skills/` is generated from `.claude/skills/`; lint the source once.
 extend-exclude = [".agents"]
 force-exclude = true
+
+[per-file-target-version]
+# devkit's scripts, vendored byte-identical and formatted there for 3.12. At py314
+# `ruff format` drops the parentheses from `except (A, B):`, which the drift gate
+# rejects and an older interpreter starting one of these scripts cannot parse.
+"scripts/**/*.py" = "py312"
+".claude/**/*.py" = "py312"
 
 [lint]
 # Correctness and security only. `.claude/rules/engineering.md` is the policy: lint

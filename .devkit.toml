@@ -24,7 +24,7 @@ unit_tests = "tests"
 # which is a newer release than this on most machines. Keep this in step when you
 # move the version elsewhere.
 [python]
-version = "3.12"
+version = "3.14"
 
 # The Bash output cap `invoke-capped.py` applies. `enforce-capped-bash.py` (vendored,
 # not wired as a hook) quotes the same `max_bytes`, so one field feeds both.
