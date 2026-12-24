@@ -6,6 +6,7 @@ apply it finds the value and starts the taskbar, after a revert it finds none an
 it. The same `sync` therefore serves both directions and a retry after a partial revert.
 """
 
+import contextlib
 import logging
 import os
 import shutil
@@ -83,7 +84,8 @@ def stop(
     _, alive = psutil.wait_procs(processes, timeout=STOP_TIMEOUT_SECONDS)
     for process in alive:
         logger.warning("RetroBar ignored a close request; ending it (%s)", process.pid)
-        process.kill()
+        with contextlib.suppress(psutil.NoSuchProcess):
+            process.kill()
     if alive:
         # A hard kill skips RetroBar's own cleanup, which is what un-hides Explorer's.
         psutil.wait_procs(alive, timeout=STOP_TIMEOUT_SECONDS)
