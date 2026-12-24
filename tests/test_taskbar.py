@@ -117,6 +117,18 @@ def test_stop_closes_politely_and_shows_the_native_taskbar(monkeypatch, paths):
     assert shown == [True]
 
 
+def test_stop_shows_the_native_taskbar_when_the_process_exits_before_the_kill(monkeypatch, paths):
+    class Exited(FakeProcess):
+        def kill(self):
+            raise taskbar.psutil.NoSuchProcess(self.pid)
+
+    process = Exited(taskbar.retrobar_exe(paths))
+    stubbed_stop(monkeypatch, [process], alive=[process])
+    shown = []
+    taskbar.stop(paths, lambda _pids: False, lambda: shown.append(True))
+    assert shown == [True]
+
+
 def test_stop_ends_a_process_that_ignores_the_request(monkeypatch, paths):
     process = FakeProcess(taskbar.retrobar_exe(paths))
     stubbed_stop(monkeypatch, [process], alive=[process])

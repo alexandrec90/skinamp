@@ -5,6 +5,7 @@ Restore needs that too, so an apply and a revert run the same refresh code and t
 no separate "undo" path to get wrong.
 """
 
+import contextlib
 import ctypes
 import functools
 import json
@@ -650,9 +651,9 @@ class Win32System:
     @os_errors
     def close_app(self, image_name: str) -> Path | None:
         processes = _processes_named(image_name)
-        if not processes:
+        exe = _executable(processes)
+        if exe is None:
             return None
-        exe = Path(processes[0].exe())
         pids = {process.pid for process in processes}
         if not end_session(pids):
             raise OSError(f"{image_name} would not close. Check it for unsaved work.")
@@ -661,7 +662,8 @@ class Win32System:
             raise OSError(f"{image_name} is still open. Check it for unsaved work.")
         # No window left, so these are background helpers with nothing to lose.
         for process in alive:
-            process.terminate()
+            with contextlib.suppress(psutil.NoSuchProcess):
+                process.terminate()
         psutil.wait_procs(alive, timeout=BACKGROUND_EXIT_SECONDS)
         return exe
 
@@ -712,11 +714,21 @@ def _processes_named(image_name: str) -> list[psutil.Process]:
         for process in named
         if any(part.startswith(OWN_PROFILE_FLAG) for part in process.info["cmdline"] or ())
     }
-    return [
-        process
-        for process in named
-        if process.pid not in automated and process.ppid() not in automated
-    ]
+    users = []
+    for process in named:
+        # The walk is a snapshot: a process that has exited since is simply not running.
+        with contextlib.suppress(psutil.NoSuchProcess):
+            if process.pid not in automated and process.ppid() not in automated:
+                users.append(process)
+    return users
+
+
+def _executable(processes: list[psutil.Process]) -> Path | None:
+    """The program these processes run, or None once every one of them has exited."""
+    for process in processes:
+        with contextlib.suppress(psutil.NoSuchProcess):
+            return Path(process.exe())
+    return None
 
 
 def _refresh_colors(system: Win32System) -> None:

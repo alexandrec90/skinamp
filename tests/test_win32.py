@@ -249,6 +249,33 @@ def test_close_app_ends_windowless_background_helpers(native, monkeypatch):
     assert process.terminated
 
 
+class Exited(Closing):
+    """Listed as running, and gone by the time anything is asked of it."""
+
+    def exe(self):
+        raise win32.psutil.NoSuchProcess(self.pid)
+
+    def terminate(self):
+        raise win32.psutil.NoSuchProcess(self.pid)
+
+
+def test_close_app_reads_the_executable_from_a_process_still_there(native, monkeypatch):
+    closing_app(monkeypatch, [Exited(1), Closing(2)])
+    assert native.close_app("chrome.exe") == win32.Path(r"C:\apps\chrome.exe")
+
+
+def test_close_app_returns_nothing_when_every_process_exits_first(native, monkeypatch):
+    closing_app(monkeypatch, [Exited(1)])
+    assert native.close_app("chrome.exe") is None
+
+
+def test_close_app_ends_the_other_helpers_when_one_exits_first(native, monkeypatch):
+    helper = Closing(2)
+    closing_app(monkeypatch, [helper], alive=[Exited(1), helper])
+    assert native.close_app("chrome.exe") == win32.Path(r"C:\apps\chrome.exe")
+    assert helper.terminated
+
+
 def test_start_app_detaches(native, monkeypatch):
     calls = []
     monkeypatch.setattr(
@@ -477,6 +504,20 @@ def test_an_automated_browser_is_not_the_users_chrome(monkeypatch):
     monkeypatch.setattr(win32.psutil, "process_iter", lambda _attrs: processes)
     assert win32._processes_named("chrome.exe") == [users, unreadable]
     assert win32._processes_named("msedge.exe") == []
+
+
+def test_a_process_that_exits_during_the_walk_is_not_running(native, monkeypatch):
+    class ExitedDuringTheWalk(Named):
+        def ppid(self):
+            raise win32.psutil.NoSuchProcess(self.pid)
+
+    exited = ExitedDuringTheWalk(1, 0, ["chrome.exe"])
+    users = Named(2, 0, ["chrome.exe"])
+    processes = [exited, users]
+    monkeypatch.setattr(win32.psutil, "process_iter", lambda _attrs: processes)
+    assert win32._processes_named("chrome.exe") == [users]
+    processes.remove(users)
+    assert native.process_running("chrome.exe") is False
 
 
 def test_restarting_explorer_keeps_spotlight_on(native, monkeypatch):
